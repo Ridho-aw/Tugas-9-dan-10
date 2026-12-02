@@ -1,45 +1,67 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
-import { randomUUID } from 'crypto';
-import { Student } from './entities/student.entity.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class StudentService {
-  private students: Student[] = [];
+  constructor(private readonly prisma: PrismaService) { }
 
-
-  create(dto: CreateStudentDto): Student {
-    const students: Student = {
-      id: randomUUID(),
-      name: dto.name,
-      email: dto.email,
-      major: dto.email,
-    };
-    this.students.push(students);
-    return students;
+  async create(dto: CreateStudentDto) {
+    return this.prisma.student.create({
+      data: {
+        name: dto.name,
+        email: dto.email,
+        major: dto.major,
+      },
+    });
   }
 
-  findAll(): Student[] {
-    return this.students;
+  async findAll() {
+    return this.prisma.student.findMany();
   }
 
-  findOne(id: string): Student {
-    const students = this.students.find((t) => t.id === id);
-    if (!students) {
+  async findOne(id: string) {
+    const student = await this.prisma.student.findUnique({
+      where: { id },
+    });
+    if (!student) {
       throw new NotFoundException(`Student dengan id ${id} tidak ditemukan`);
     }
-    return students;
+    return student;
   }
 
-  update(id: string, dto: UpdateStudentDto): Student {
-    const students = this.findOne(id);
-    Object.assign(students, dto)
-    return students;
+  async update(id: string, dto: UpdateStudentDto) {
+    try {
+      return await this.prisma.student.update({
+        where: { id },
+        data: dto,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException(`Student dengan id ${id} tidak ditemukan`);
+      }
+      throw error;
+    }
   }
 
-  remove(id: string): void {
-    const students = this.findOne(id);
-    this.students = this.students.filter((s) => s.id !== students.id)
+  async remove(id: string): Promise<void> {
+    try {
+      await this.prisma.student.delete({
+        where: { id },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new NotFoundException(`Student dengan id ${id} tidak ditemukan`);
+      }
+      throw error;
+    }
   }
 }
