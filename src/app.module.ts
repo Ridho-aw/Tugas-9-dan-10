@@ -1,12 +1,30 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { StudentModule } from './student/student.module.js';
 import { PrismaModule } from './prisma/prisma.modul.js';
+import { AuthModule } from './auth/auth.module.js';
+import { DatasetsModule } from './dataSets/dataSets.modul.js';
 
 @Module({
-  imports: [PrismaModule, StudentModule],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }]),
+    PrismaModule,
+    StudentModule,
+    AuthModule,
+    DatasetsModule,
+  ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
-export class AppModule {}
+export class AppModule { }

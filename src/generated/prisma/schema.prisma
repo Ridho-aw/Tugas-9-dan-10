@@ -1,0 +1,41 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Student {
+  id               String    @id @default(uuid())
+  name             String
+  email            String    @unique
+  major            String
+  passwordHash     String
+  refreshTokenHash String?
+  role             Role      @default(USER)
+  datasets         Dataset[]
+
+  @@map("students")
+}
+
+model Dataset {
+  id        String   @id @default(uuid())
+  title     String
+  ownerId   String
+  owner     Student  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("datasets")
+}

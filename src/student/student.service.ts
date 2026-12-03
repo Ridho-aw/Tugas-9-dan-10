@@ -1,30 +1,31 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '@prisma/client';
+
+
+const STUDENT_SAFE_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  major: true,
+  role: true,
+};
 
 @Injectable()
 export class StudentService {
   constructor(private readonly prisma: PrismaService) { }
 
-  async create(dto: CreateStudentDto) {
-    return this.prisma.student.create({
-      data: {
-        name: dto.name,
-        email: dto.email,
-        major: dto.major,
-      },
-    });
-  }
-
   async findAll() {
-    return this.prisma.student.findMany();
+    return this.prisma.student.findMany({
+      select: STUDENT_SAFE_SELECT,
+    });
   }
 
   async findOne(id: string) {
     const student = await this.prisma.student.findUnique({
       where: { id },
+      select: STUDENT_SAFE_SELECT,
     });
     if (!student) {
       throw new NotFoundException(`Student dengan id ${id} tidak ditemukan`);
@@ -37,6 +38,7 @@ export class StudentService {
       return await this.prisma.student.update({
         where: { id },
         data: dto,
+        select: STUDENT_SAFE_SELECT,
       });
     } catch (error) {
       if (
